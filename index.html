@@ -1,1308 +1,547 @@
 <!DOCTYPE html>
-<html lang="en" class="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QR ID Vault — Offline QR & ID List Manager</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-          },
-          colors: {
-            brand: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              200: '#c7d2fe',
-              300: '#a5b4fc',
-              400: '#818cf8',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-              800: '#3730a3',
-              900: '#312e81',
-            }
-          }
-        }
-      }
-    };
-  </script>
-  <!-- Inter Font -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <!-- QRCode.js Library -->
+  <title>QR ID Vault</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    /* Custom scrollbar for clean dashboard feel */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.3); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.5); }
-
-    /* Print styling for clean QR Labels */
-    @media print {
-      body * { visibility: hidden !important; }
-      #print-area, #print-area * { visibility: visible !important; }
-      #print-area {
-        position: fixed;
-        inset: 0;
-        display: flex !important;
-        align-items: center;
-        justify-content: center;
-        background: #ffffff !important;
-        padding: 20px;
-      }
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #0f172a;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius: 12px;
     }
 
-    /* QR canvas/img responsive wrapper */
-    #qr-preview-box img, #qr-preview-box canvas,
-    #modal-qr-box img, #modal-qr-box canvas,
-    #print-qr-box img, #print-qr-box canvas,
-    #lookup-qr-box img, #lookup-qr-box canvas {
-      margin: 0 auto;
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+    .badge-offline { font-size: 11px; background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.3); padding: 3px 8px; border-radius: 999px; }
+
+    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    nav button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 8px 14px;
       border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    nav button.active { background: var(--accent); color: #fff; }
+    nav button:hover:not(.active) { background: rgba(255,255,255,0.06); color: var(--text); }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 17px; }
+
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
+    input[type="text"], input[type="url"], textarea, select {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+    }
+    textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
+
+    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-secondary:hover { background: #475569; }
+    .btn-danger { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    .qr-box {
+      background: #fff;
+      padding: 18px;
+      border-radius: 12px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 12px auto;
+      color: #0f172a;
+      text-align: center;
+    }
+    .qr-label-id { font-family: monospace; font-weight: 700; font-size: 15px; margin-top: 10px; }
+    .qr-label-title { font-size: 13px; color: #334155; margin-top: 2px; max-width: 220px; }
+    .qr-url-preview {
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      word-break: break-all;
+      margin-top: 8px;
+      width: 100%;
+    }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+    .warn-text { font-size: 13px; color: #fbbf24; margin-top: 8px; }
+
+    .record-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .record-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .id-pill { font-family: monospace; background: rgba(59,130,246,0.18); color: #93c5fd; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #10b981;
+      color: #052e16;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 8px;
+      display: none;
+      z-index: 999;
+      font-size: 14px;
     }
 
-    /* Subtle fade-in animation */
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
+    @media print {
+      header, .no-print, #tab-vault, #tab-backup { display: none !important; }
+      body { background: #fff; color: #000; }
+      .grid-2 { display: block; }
+      .card { border: none; background: #fff; padding: 0; }
+      #printArea { display: flex !important; justify-content: center; margin-top: 40px; }
     }
-    .animate-fade { animation: fadeIn 0.2s ease-out forwards; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 antialiased">
+<body>
 
-  <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 gap-3">
-        <!-- Brand Logo -->
-        <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('create')">
-          <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shadow-brand-500/30">
-            <i data-lucide="qr-code" class="w-5 h-5"></i>
-          </div>
-          <div class="leading-tight">
-            <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">QR ID Vault</h1>
-            <p class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-              <span id="header-storage-status">Offline Ready</span>
-            </p>
-          </div>
+<header class="no-print">
+  <h1>QR ID Vault <span class="badge-offline">Offline + Google Sheet Ready</span></h1>
+  <nav>
+    <button class="active" onclick="switchTab('create', this)">Create QR & ID</button>
+    <button onclick="switchTab('vault', this)">Saved Vault</button>
+    <button onclick="switchTab('backup', this)">Settings & Backup</button>
+  </nav>
+</header>
+
+<main>
+  <!-- CREATE TAB -->
+  <section id="tab-create" class="tab active">
+    <div class="grid-2">
+      <div class="card no-print">
+        <h2>Create / Edit QR Record</h2>
+
+        <label for="recId">Identification Number (ID)</label>
+        <div class="row">
+          <input type="text" id="recId" placeholder="e.g., KIT-1042" style="flex:1;" oninput="renderQR()" />
+          <button class="btn btn-secondary" type="button" onclick="generateId()">Auto ID</button>
         </div>
 
-        <!-- Desktop Navigation Tabs -->
-        <nav class="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl">
-          <button onclick="switchTab('create')" data-tab="create" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-2">
-            <i data-lucide="plus-square" class="w-4 h-4"></i>
-            Create QR & ID
-          </button>
-          <button onclick="switchTab('vault')" data-tab="vault" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-2">
-            <i data-lucide="folder-archive" class="w-4 h-4"></i>
-            Saved Vault
-            <span id="vault-count-badge" class="ml-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-brand-100 text-brand-700 dark:bg-brand-900/60 dark:text-brand-300 font-semibold">0</span>
-          </button>
-          <button onclick="switchTab('lookup')" data-tab="lookup" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-2">
-            <i data-lucide="scan-search" class="w-4 h-4"></i>
-            Lookup / Scan
-          </button>
-          <button onclick="switchTab('backup')" data-tab="backup" class="nav-btn px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-2">
-            <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
-            Backup / Offline
-          </button>
-        </nav>
+        <label for="recTitle">Title</label>
+        <input type="text" id="recTitle" placeholder="e.g., Travel Packing List" oninput="renderQR()" />
 
-        <!-- Right Actions -->
-        <div class="flex items-center gap-2">
-          <button id="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition text-slate-600 dark:text-slate-300">
-            <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
-            <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
-          </button>
-        </div>
-      </div>
+        <label for="recCategory">Category</label>
+        <input type="text" id="recCategory" placeholder="e.g., Equipment, Travel, Inventory" />
 
-      <!-- Mobile Navigation Tabs -->
-      <nav class="flex md:hidden items-center gap-1 pb-2.5 overflow-x-auto no-scrollbar">
-        <button onclick="switchTab('create')" data-tab="create" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
-          <i data-lucide="plus-square" class="w-3.5 h-3.5"></i> Create
-        </button>
-        <button onclick="switchTab('vault')" data-tab="vault" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
-          <i data-lucide="folder-archive" class="w-3.5 h-3.5"></i> Vault
-        </button>
-        <button onclick="switchTab('lookup')" data-tab="lookup" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
-          <i data-lucide="scan-search" class="w-3.5 h-3.5"></i> Lookup
-        </button>
-        <button onclick="switchTab('backup')" data-tab="backup" class="nav-btn shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
-          <i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i> Backup
-        </button>
-      </nav>
-    </div>
-  </header>
+        <label for="recItems">Items List (one per line or comma-separated)</label>
+        <textarea id="recItems" placeholder="Laptop charger&#10;HDMI adapter&#10;Power bank" oninput="renderQR()"></textarea>
 
-  <!-- Main Content Container -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
-
-    <!-- ==================== TAB 1: CREATE QR & ID ==================== -->
-    <section id="tab-create" class="animate-fade">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
-        <div>
-          <h2 id="form-heading" class="text-xl sm:text-2xl font-bold tracking-tight">Create New QR Code & ID</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Assign a unique ID number, attach a list of items, and save it to your offline vault.</p>
-        </div>
-        <button id="cancel-edit-btn" onclick="resetForm()" class="hidden px-3 py-1.5 text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-          Cancel Editing
-        </button>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Left Column: Form & Dynamic List Builder -->
-        <div class="lg:col-span-7 space-y-5">
-          <!-- Basic Info Card -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
-            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-              <i data-lucide="tag" class="w-4 h-4 text-brand-500"></i>
-              Identification Details
-            </h3>
-
-            <!-- ID Input + Auto Generate -->
-            <div>
-              <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Unique Identification Number (ID) *</label>
-              <div class="flex gap-2">
-                <div class="relative flex-1">
-                  <input id="input-id" type="text" placeholder="e.g., ID-2026-8492" oninput="updateLiveQR()"
-                    class="w-full font-mono text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" />
-                </div>
-                <button type="button" onclick="generateNewId()" class="shrink-0 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
-                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                  Auto ID
-                </button>
-              </div>
-              <div class="flex items-center gap-2 mt-2">
-                <span class="text-[11px] text-slate-500 dark:text-slate-400">Prefix:</span>
-                <input id="input-prefix" type="text" value="ID-2026" maxlength="12"
-                  class="w-24 font-mono text-[11px] px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 outline-none focus:border-brand-500" />
-                <span class="text-[11px] text-slate-400">Used when clicking Auto ID</span>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <!-- Title -->
-              <div>
-                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Title / Label *</label>
-                <input id="input-title" type="text" placeholder="e.g., Office Laptop Kit #4" oninput="updateLiveQR()"
-                  class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" />
-              </div>
-
-              <!-- Category -->
-              <div>
-                <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Category</label>
-                <select id="input-category" onchange="updateLiveQR()"
-                  class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition">
-                  <option value="Inventory">Inventory</option>
-                  <option value="Assets">Assets</option>
-                  <option value="Documents">Documents</option>
-                  <option value="Personal">Personal</option>
-                  <option value="Event">Event</option>
-                  <option value="Other">Other</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Notes -->
-            <div>
-              <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Optional Notes</label>
-              <textarea id="input-notes" rows="2" placeholder="Location, owner name, or handling instructions..." oninput="updateLiveQR()"
-                class="w-full text-sm px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition resize-none"></textarea>
-            </div>
-          </div>
-
-          <!-- Dynamic List Builder Card -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                <i data-lucide="list-checks" class="w-4 h-4 text-brand-500"></i>
-                List Behind QR Code
-                <span id="builder-item-count" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">0 items</span>
-              </h3>
-              <button type="button" onclick="addListItemRow()" class="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300 hover:bg-brand-100 dark:hover:bg-brand-900/60 text-xs font-semibold flex items-center gap-1 transition">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Item
-              </button>
-            </div>
-
-            <div id="list-builder-container" class="space-y-2.5">
-              <!-- Dynamic rows injected by JS -->
-            </div>
-
-            <div id="list-builder-empty" class="hidden text-center py-6 border-2 border-dashed border-slate-200 dark:border-slate-800 rounded-xl text-slate-400 text-sm">
-              No items yet. Click <strong>Add Item</strong> to build your list.
-            </div>
-          </div>
-
-          <!-- Save Actions -->
-          <div class="flex flex-wrap items-center gap-3">
-            <button type="button" onclick="saveRecord()" class="flex-1 sm:flex-none px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm shadow-brand-500/25 flex items-center justify-center gap-2 transition">
-              <i data-lucide="save" class="w-4 h-4"></i>
-              <span id="save-btn-text">Save to Vault & Offline Memory</span>
-            </button>
-            <button type="button" onclick="resetForm()" class="px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-medium transition">
-              Clear Form
-            </button>
-          </div>
-        </div>
-
-        <!-- Right Column: Live QR Preview & Actions -->
-        <div class="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2">
-                <i data-lucide="eye" class="w-4 h-4 text-brand-500"></i>
-                Live QR Code Preview
-              </h3>
-              <span id="qr-mode-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">ID Only</span>
-            </div>
-
-            <!-- QR Code Mode Toggle -->
-            <div class="mb-4">
-              <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">QR Code Content Mode</label>
-              <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
-                <button type="button" id="mode-id-btn" onclick="setQrMode('id')" class="py-2 px-3 rounded-lg text-xs font-semibold transition">
-                  ID Only (Compact)
-                </button>
-                <button type="button" id="mode-full-btn" onclick="setQrMode('full')" class="py-2 px-3 rounded-lg text-xs font-semibold transition">
-                  Full List (Text/Offline)
-                </button>
-              </div>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5" id="qr-mode-help">
-                Encodes only the ID string for fast lookup inside this app.
-              </p>
-            </div>
-
-            <!-- QR Display Box -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col items-center justify-center text-center shadow-inner">
-              <div id="qr-preview-box" class="flex items-center justify-center min-h-[200px] min-w-[200px]"></div>
-              <div class="mt-4 w-full">
-                <div id="preview-id-text" class="font-mono text-sm font-bold text-slate-900 tracking-wide">ID-2026-0000</div>
-                <div id="preview-title-text" class="text-xs text-slate-500 mt-0.5 truncate">Untitled Record</div>
-              </div>
-            </div>
-
-            <!-- Warning if Full Mode gets too large -->
-            <div id="qr-size-warning" class="hidden mt-3 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs flex items-start gap-2">
-              <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
-              <span>This list is large for a single QR code. Switch to <strong>ID Only</strong> mode for a cleaner, easier-to-scan QR code.</span>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="grid grid-cols-2 gap-2.5 mt-4">
-              <button type="button" onclick="downloadCurrentQR()" class="px-3 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                Download PNG
-              </button>
-              <button type="button" onclick="printCurrentLabel()" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-                Print Label
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: SAVED VAULT ==================== -->
-    <section id="tab-vault" class="hidden animate-fade">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Saved Vault</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">All QR codes and their lists are saved automatically in your device's offline storage.</p>
-        </div>
-        <button onclick="switchTab('create')" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center gap-1.5 transition">
-          <i data-lucide="plus" class="w-4 h-4"></i> New QR & ID
-        </button>
-      </div>
-
-      <!-- Search & Filter Bar -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3.5 mb-5 flex flex-col sm:flex-row gap-3">
-        <div class="relative flex-1">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input id="vault-search" type="text" placeholder="Search by ID, title, or item inside list..." oninput="renderVault()"
-            class="w-full text-sm pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 focus:ring-2 focus:ring-brand-500 outline-none" />
-        </div>
-        <select id="vault-category-filter" onchange="renderVault()"
-          class="text-sm px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 outline-none">
-          <option value="ALL">All Categories</option>
-          <option value="Inventory">Inventory</option>
-          <option value="Assets">Assets</option>
-          <option value="Documents">Documents</option>
-          <option value="Personal">Personal</option>
-          <option value="Event">Event</option>
-          <option value="Other">Other</option>
+        <label for="qrMode">QR Code Mode</label>
+        <select id="qrMode" onchange="renderQR()">
+          <option value="url">ID Only — Google Apps Script Link (Recommended for long lists)</option>
+          <option value="id">Raw ID Text Only</option>
+          <option value="full">Full List Embedded (Short lists only)</option>
         </select>
-      </div>
 
-      <!-- Vault Grid -->
-      <div id="vault-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <!-- Populated by JS -->
-      </div>
+        <div id="urlStatusMsg" class="hint"></div>
 
-      <!-- Empty State -->
-      <div id="vault-empty" class="hidden text-center py-16 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
-        <i data-lucide="package-open" class="w-10 h-10 text-slate-400 mx-auto mb-3"></i>
-        <h3 class="font-semibold text-slate-700 dark:text-slate-300">No matching records found</h3>
-        <p class="text-sm text-slate-500 mt-1">Create a new QR code & ID or adjust your search filters.</p>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: LOOKUP / SCAN ==================== -->
-    <section id="tab-lookup" class="hidden animate-fade">
-      <div class="max-w-2xl mx-auto">
-        <div class="text-center mb-6">
-          <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Quick ID Lookup & Verify</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Type or paste an ID number (or scan a QR code) to instantly retrieve the list behind it.</p>
-        </div>
-
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <div class="relative flex-1">
-              <i data-lucide="hash" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-              <input id="lookup-input" type="text" placeholder="Enter ID (e.g., ID-2026-1001)" onkeydown="if(event.key==='Enter') performLookup()"
-                class="w-full font-mono text-sm pl-10 pr-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 focus:ring-2 focus:ring-brand-500 outline-none" />
-            </div>
-            <button onclick="performLookup()" class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
-              <i data-lucide="search" class="w-4 h-4"></i> Lookup
-            </button>
-          </div>
-
-          <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
-            <span class="text-xs text-slate-500">Quick demo IDs:</span>
-            <div id="lookup-quick-chips" class="flex flex-wrap gap-1.5 justify-end"></div>
-          </div>
-        </div>
-
-        <!-- Lookup Result -->
-        <div id="lookup-result" class="mt-6 hidden animate-fade">
-          <!-- Populated dynamically -->
+        <div class="row" style="margin-top: 18px;">
+          <button class="btn" type="button" onclick="saveRecord()">Save to Offline Vault</button>
+          <button class="btn btn-secondary" type="button" onclick="clearForm()">Clear</button>
         </div>
       </div>
-    </section>
 
-    <!-- ==================== TAB 4: BACKUP / OFFLINE ==================== -->
-    <section id="tab-backup" class="hidden animate-fade">
-      <div class="max-w-3xl mx-auto space-y-6">
-        <div>
-          <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Offline Memory & Backup</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400">Your vault is stored locally in your browser's offline memory. Export a backup file anytime to keep an extra copy on your device.</p>
-        </div>
-
-        <!-- Storage Status Card -->
-        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
-          <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <i data-lucide="database" class="w-6 h-6"></i>
-            </div>
-            <div class="flex-1">
-              <h3 class="font-semibold text-base">Local Offline Storage Status</h3>
-              <p id="storage-detail-text" class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Saved locally · 0 records · 0 KB used</p>
-            </div>
-            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300">Active</span>
+      <div class="card" style="text-align:center;">
+        <h2 class="no-print">QR Preview & Label</h2>
+        <div id="printArea">
+          <div class="qr-box">
+            <div id="qrCanvasWrap"></div>
+            <div class="qr-label-id" id="labelId">KIT-1042</div>
+            <div class="qr-label-title" id="labelTitle">Sample Record</div>
           </div>
         </div>
+        <div id="qrError" class="warn-text"></div>
+        <div class="qr-url-preview no-print" id="qrPayloadPreview"></div>
 
-        <!-- Export / Import Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <!-- Export JSON -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
-            <div>
-              <div class="w-10 h-10 rounded-xl bg-brand-50 dark:bg-brand-950 text-brand-600 dark:text-brand-400 flex items-center justify-center mb-3">
-                <i data-lucide="file-json" class="w-5 h-5"></i>
-              </div>
-              <h3 class="font-semibold text-sm">Export Full Backup (.json)</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Saves every QR ID, title, notes, and item list to an offline JSON file you can restore later.</p>
-            </div>
-            <button onclick="exportJSON()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition">
-              <i data-lucide="download" class="w-4 h-4"></i> Download Backup (.json)
-            </button>
-          </div>
-
-          <!-- Import JSON -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4">
-            <div>
-              <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3">
-                <i data-lucide="upload" class="w-5 h-5"></i>
-              </div>
-              <h3 class="font-semibold text-sm">Import Backup (.json)</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Restore or merge records from a previously saved QR ID Vault JSON backup file.</p>
-            </div>
-            <label class="w-full py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition">
-              <i data-lucide="folder-up" class="w-4 h-4"></i> Choose JSON File
-              <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" onchange="importJSON(event)" />
-            </label>
-          </div>
-
-          <!-- Export CSV -->
-          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between gap-4 sm:col-span-2">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <h3 class="font-semibold text-sm flex items-center gap-2">
-                  <i data-lucide="sheet" class="w-4 h-4 text-emerald-600"></i>
-                  Export Spreadsheet (.csv)
-                </h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Download all IDs and their list items in a flat CSV format for Excel or Google Sheets.</p>
-              </div>
-              <button onclick="exportCSV()" class="shrink-0 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-2 transition">
-                <i data-lucide="download" class="w-4 h-4"></i> Export CSV
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ==================== DETAIL MODAL ==================== -->
-  <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-fade">
-      <div class="sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-5 py-4 flex items-center justify-between">
-        <div>
-          <span id="modal-category" class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300">Category</span>
-          <h3 id="modal-title" class="text-lg font-bold mt-1">Record Title</h3>
-        </div>
-        <button onclick="closeDetailModal()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="p-5 space-y-5">
-        <div class="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
-          <div class="bg-white p-4 rounded-xl border border-slate-200 shrink-0">
-            <div id="modal-qr-box" class="w-[160px] h-[160px] flex items-center justify-center"></div>
-            <div id="modal-id" class="font-mono text-xs font-bold text-slate-900 text-center mt-2"></div>
-          </div>
-          <div class="flex-1 w-full space-y-3">
-            <div>
-              <span class="text-xs font-medium text-slate-500">ID Number</span>
-              <div class="flex items-center gap-2 mt-0.5">
-                <code id="modal-id-copy" class="font-mono text-sm font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800"></code>
-                <button onclick="copyText(document.getElementById('modal-id-copy').textContent)" class="text-xs text-brand-600 dark:text-brand-400 hover:underline font-medium">Copy</button>
-              </div>
-            </div>
-            <div>
-              <span class="text-xs font-medium text-slate-500">Notes</span>
-              <p id="modal-notes" class="text-sm text-slate-700 dark:text-slate-300 mt-0.5"></p>
-            </div>
-            <div class="text-[11px] text-slate-400 pt-1" id="modal-timestamps"></div>
-          </div>
-        </div>
-
-        <div>
-          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Saved List Items</h4>
-          <div id="modal-items-list" class="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"></div>
-        </div>
-
-        <!-- Modal Quick Actions -->
-        <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-          <button id="modal-edit-btn" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
-          </button>
-          <button id="modal-duplicate-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Duplicate
-          </button>
-          <button id="modal-download-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i> Download QR
-          </button>
-          <button id="modal-print-btn" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print Label
-          </button>
-          <button id="modal-delete-btn" class="ml-auto px-3.5 py-2 rounded-xl bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/50 text-xs font-semibold flex items-center gap-1.5 transition">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
-          </button>
+        <div class="row no-print" style="justify-content:center; margin-top: 14px;">
+          <button class="btn btn-secondary" type="button" onclick="downloadQR()">Download PNG</button>
+          <button class="btn btn-secondary" type="button" onclick="window.print()">Print Label</button>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Hidden Printable Label Area -->
-  <div id="print-area" class="hidden">
-    <div style="border: 2px solid #0f172a; border-radius: 16px; padding: 24px; max-width: 380px; width: 100%; font-family: Inter, sans-serif; color: #0f172a; background: #fff;">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:10px; margin-bottom:16px;">
-        <span style="font-weight:700; font-size:14px;">QR ID Vault Label</span>
-        <span id="print-category" style="font-size:11px; font-weight:600; background:#eef2ff; color:#4338ca; padding:2px 8px; border-radius:999px;"></span>
+  <!-- VAULT TAB -->
+  <section id="tab-vault" class="tab">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h2 style="margin:0;">Saved Vault</h2>
+        <input type="text" id="searchInput" placeholder="Search by ID, title, or item..." style="max-width:300px;" oninput="renderVault()" />
       </div>
-      <div style="text-align:center;">
-        <div id="print-qr-box" style="display:flex; justify-content:center; margin-bottom:12px;"></div>
-        <div id="print-id" style="font-family:monospace; font-size:18px; font-weight:700; letter-spacing:0.5px;"></div>
-        <div id="print-title" style="font-size:14px; font-weight:600; margin-top:4px; color:#334155;"></div>
-      </div>
-      <div id="print-items" style="margin-top:16px; border-top:1px dashed #cbd5e1; padding-top:10px; font-size:12px;"></div>
+      <div id="vaultList" style="margin-top: 16px;"></div>
     </div>
-  </div>
+  </section>
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+  <!-- SETTINGS & BACKUP TAB -->
+  <section id="tab-backup" class="tab">
+    <div class="card">
+      <h2>Google Apps Script Connection</h2>
+      <p class="hint" style="margin-top:0;">
+        Paste your deployed Google Apps Script Web App URL (must end in <code>/exec</code>). Every QR code created in <strong>ID Only — Google Apps Script Link</strong> mode will encode <code>YOUR_URL?id=YOUR_ID</code> so scanning opens your private Google Sheet card.
+      </p>
+      <label for="appsScriptUrl">Apps Script Web App URL</label>
+      <div class="row">
+        <input type="url" id="appsScriptUrl" placeholder="https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec" style="flex:1;" />
+        <button class="btn" type="button" onclick="saveSettings()">Save URL</button>
+      </div>
+      <div class="hint" id="savedUrlConfirm"></div>
+    </div>
 
-  <script>
-    // ==================== STATE & STORAGE ====================
-    const STORAGE_KEY = 'qr_id_vault_records_v1';
-    const THEME_KEY = 'qr_id_vault_theme';
+    <div class="card">
+      <h2>Offline Backup & Google Sheet Export</h2>
+      <p class="hint" style="margin-top:0;">
+        Export your vault as <strong>CSV</strong> to paste/import straight into your Google Sheet (<code>ID | Title | Category | Items</code>), or export/import <strong>JSON</strong> to back up offline.
+      </p>
+      <div class="row">
+        <button class="btn" type="button" onclick="exportCSV()">Export CSV (for Google Sheet)</button>
+        <button class="btn btn-secondary" type="button" onclick="exportJSON()">Export JSON Backup</button>
+        <label class="btn btn-secondary" style="margin:0; cursor:pointer;">
+          Import JSON
+          <input type="file" accept=".json" style="display:none;" onchange="importJSON(event)" />
+        </label>
+      </div>
+    </div>
+  </section>
+</main>
 
-    let records = [];
-    let editingRecordId = null; // Stores the original internal uuid when editing
-    let qrMode = 'id'; // 'id' or 'full'
-    let builderItems = [];
-    let liveQrInstance = null;
+<div id="toast" class="toast"></div>
 
-    // Sample pre-loaded records
-    const SAMPLE_RECORDS = [
+<script>
+  const STORAGE_KEY = 'qr_id_vault_records_v2';
+  const URL_KEY = 'qr_id_vault_apps_script_url';
+
+  let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  let appsScriptUrl = localStorage.getItem(URL_KEY) || '';
+
+  // Seed a sample record if vault is empty
+  if (records.length === 0) {
+    records = [
       {
-        uid: 'sample-1',
-        id: 'ID-2026-1001',
-        title: 'IT Equipment Kit — Studio A',
-        category: 'Assets',
-        notes: 'Assigned to Media Team. Keep stored in Cabinet B2.',
-        qrMode: 'id',
-        items: [
-          { name: 'MacBook Pro 14" (M3)', qty: '1 unit' },
-          { name: 'USB-C 96W Power Adapter', qty: '1 unit' },
-          { name: 'SanDisk 2TB Extreme SSD', qty: '2 units' },
-          { name: 'HDMI 2.1 Braided Cable', qty: '1 unit' }
-        ],
-        createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
-        updatedAt: new Date(Date.now() - 86400000 * 1).toISOString()
-      },
-      {
-        uid: 'sample-2',
-        id: 'ID-2026-2048',
-        title: 'Travel Packing List — Bengaluru',
-        category: 'Personal',
-        notes: 'Carry-on backpack checklist for weekend trip.',
-        qrMode: 'full',
-        items: [
-          { name: 'Passport & ID Folder', qty: '1' },
-          { name: 'Power Bank 20,000mAh', qty: '1' },
-          { name: 'Noise Cancelling Headphones', qty: '1' },
-          { name: 'Universal Travel Adapter', qty: '1' }
-        ],
-        createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-        updatedAt: new Date(Date.now() - 86400000 * 2).toISOString()
+        id: 'KIT-1042',
+        title: 'IT Equipment Kit',
+        category: 'Equipment',
+        items: ['MacBook Charger', 'USB-C Hub', 'HDMI Cable', 'Wireless Mouse']
       }
     ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  }
 
-    // ==================== INITIALIZATION ====================
-    function init() {
-      // Load Theme
-      const savedTheme = localStorage.getItem(THEME_KEY);
-      if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark');
-      }
+  document.getElementById('appsScriptUrl').value = appsScriptUrl;
+  updateUrlStatus();
 
-      // Load Records from Offline Storage
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        try {
-          records = JSON.parse(raw);
-        } catch (e) {
-          records = [...SAMPLE_RECORDS];
-          persistRecords();
-        }
-      } else {
-        records = [...SAMPLE_RECORDS];
-        persistRecords();
-      }
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => (t.style.display = 'none'), 2200);
+  }
 
-      // Setup Initial Form
-      generateNewId(false);
-      builderItems = [
-        { name: '', qty: '' }
-      ];
-      renderBuilderItems();
-      setQrMode('id');
-      updateStorageIndicators();
-      switchTab('create');
-      lucide.createIcons();
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(el => el.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (name === 'vault') renderVault();
+    if (name === 'create') renderQR();
+  }
+
+  function saveSettings() {
+    const val = document.getElementById('appsScriptUrl').value.trim().replace(/\/+$/, '');
+    appsScriptUrl = val;
+    localStorage.setItem(URL_KEY, appsScriptUrl);
+    updateUrlStatus();
+    renderQR();
+    showToast('Apps Script URL saved');
+  }
+
+  function updateUrlStatus() {
+    const msg = document.getElementById('urlStatusMsg');
+    const confirm = document.getElementById('savedUrlConfirm');
+    if (appsScriptUrl) {
+      msg.innerHTML = 'Connected to Apps Script URL. ID-Only QR codes will open your private Google Sheet page.';
+      confirm.textContent = 'Currently saved: ' + appsScriptUrl;
+    } else {
+      msg.innerHTML = 'Tip: Add your Apps Script Web App URL in <strong>Settings & Backup</strong> to encode private web links.';
+      confirm.textContent = 'No URL saved yet.';
+    }
+  }
+
+  function generateId() {
+    const num = Math.floor(1000 + Math.random() * 9000);
+    document.getElementById('recId').value = 'ID-' + num;
+    renderQR();
+  }
+
+  function getQrPayload(recordId) {
+    const cleanId = String(recordId || '').trim();
+    if (!cleanId) return '';
+    if (!appsScriptUrl) return cleanId;
+    const sep = appsScriptUrl.includes('?') ? '&' : '?';
+    return `${appsScriptUrl}${sep}id=${encodeURIComponent(cleanId)}`;
+  }
+
+  function parseItems(raw) {
+    return String(raw || '')
+      .split(/\r?\n|,/)
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+
+  function renderQR() {
+    const id = document.getElementById('recId').value.trim() || 'KIT-1042';
+    const title = document.getElementById('recTitle').value.trim() || 'Untitled Record';
+    const itemsRaw = document.getElementById('recItems').value.trim();
+    const mode = document.getElementById('qrMode').value;
+
+    document.getElementById('labelId').textContent = id;
+    document.getElementById('labelTitle').textContent = title;
+
+    let payload = '';
+    if (mode === 'url') {
+      payload = getQrPayload(id);
+    } else if (mode === 'full') {
+      payload = `${id} - ${title}\n${parseItems(itemsRaw).join(', ')}`;
+    } else {
+      payload = id;
     }
 
-    function persistRecords() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      updateStorageIndicators();
-    }
+    const wrap = document.getElementById('qrCanvasWrap');
+    const errEl = document.getElementById('qrError');
+    const previewEl = document.getElementById('qrPayloadPreview');
+    wrap.innerHTML = '';
+    errEl.textContent = '';
+    previewEl.textContent = payload || '(enter an ID)';
 
-    function updateStorageIndicators() {
-      const count = records.length;
-      const bytes = new Blob([localStorage.getItem(STORAGE_KEY) || '']).size;
-      const kb = (bytes / 1024).toFixed(1);
-
-      const badge = document.getElementById('vault-count-badge');
-      if (badge) badge.textContent = count;
-
-      const headerStatus = document.getElementById('header-storage-status');
-      if (headerStatus) headerStatus.textContent = `Offline · ${count} saved`;
-
-      const detail = document.getElementById('storage-detail-text');
-      if (detail) detail.textContent = `Saved locally · ${count} record${count === 1 ? '' : 's'} · ${kb} KB used`;
-    }
-
-    // ==================== THEME ====================
-    function toggleTheme() {
-      const html = document.documentElement;
-      const isDark = html.classList.toggle('dark');
-      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-    }
-
-    // ==================== NAVIGATION ====================
-    function switchTab(tabName) {
-      ['create', 'vault', 'lookup', 'backup'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+    try {
+      new QRCode(wrap, {
+        text: payload,
+        width: 210,
+        height: 210,
+        colorDark: '#0f172a',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
       });
+    } catch (e) {
+      errEl.textContent = 'Content too large for QR code. Switch mode to "ID Only — Google Apps Script Link".';
+    }
+  }
 
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabName;
-        if (active) {
-          btn.className = btn.className.replace(/text-slate-600|dark:text-slate-400|hover:bg-slate-200\/70/g, '').trim();
-          btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-brand-600', 'dark:text-brand-400', 'shadow-sm');
-        } else {
-          btn.classList.remove('bg-white', 'dark:bg-slate-900', 'text-brand-600', 'dark:text-brand-400', 'shadow-sm');
-          btn.classList.add('text-slate-600', 'dark:text-slate-400');
-        }
-      });
+  function saveRecord() {
+    const id = document.getElementById('recId').value.trim();
+    if (!id) {
+      showToast('Please enter an ID first');
+      return;
+    }
+    const record = {
+      id,
+      title: document.getElementById('recTitle').value.trim() || 'Untitled Record',
+      category: document.getElementById('recCategory').value.trim() || 'General',
+      items: parseItems(document.getElementById('recItems').value)
+    };
+    const idx = records.findIndex(r => r.id === id);
+    if (idx >= 0) records[idx] = record;
+    else records.unshift(record);
 
-      if (tabName === 'vault') renderVault();
-      if (tabName === 'lookup') renderLookupChips();
-      if (tabName === 'backup') updateStorageIndicators();
-      lucide.createIcons();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    showToast('Saved ' + id + ' offline');
+  }
+
+  function clearForm() {
+    document.getElementById('recId').value = '';
+    document.getElementById('recTitle').value = '';
+    document.getElementById('recCategory').value = '';
+    document.getElementById('recItems').value = '';
+    renderQR();
+  }
+
+  function loadIntoEditor(id) {
+    const rec = records.find(r => r.id === id);
+    if (!rec) return;
+    document.getElementById('recId').value = rec.id;
+    document.getElementById('recTitle').value = rec.title;
+    document.getElementById('recCategory').value = rec.category;
+    document.getElementById('recItems').value = (rec.items || []).join('\n');
+    switchTab('create', document.querySelectorAll('nav button')[0]);
+  }
+
+  function deleteRecord(id) {
+    records = records.filter(r => r.id !== id);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    renderVault();
+    showToast('Deleted ' + id);
+  }
+
+  function renderVault() {
+    const q = (document.getElementById('searchInput').value || '').toLowerCase();
+    const listEl = document.getElementById('vaultList');
+    const filtered = records.filter(r =>
+      r.id.toLowerCase().includes(q) ||
+      r.title.toLowerCase().includes(q) ||
+      (r.category || '').toLowerCase().includes(q) ||
+      (r.items || []).join(' ').toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<p class="hint">No matching records found.</p>';
+      return;
     }
 
-    // ==================== TOAST NOTIFICATIONS ====================
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'bg-slate-900 text-white dark:bg-white dark:text-slate-900',
-        error: 'bg-red-600 text-white',
-        info: 'bg-brand-600 text-white'
-      };
-      toast.className = `${colors[type] || colors.success} pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 animate-fade`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => toast.remove(), 250);
-      }, 2600);
-    }
-
-    // ==================== ID GENERATOR & LIST BUILDER ====================
-    function generateNewId(notify = true) {
-      const prefix = (document.getElementById('input-prefix')?.value || 'ID-2026').trim().toUpperCase();
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      const idInput = document.getElementById('input-id');
-      idInput.value = `${prefix}-${rand}`;
-      updateLiveQR();
-      if (notify) showToast(`Generated ${idInput.value}`, 'info');
-    }
-
-    function addListItemRow(name = '', qty = '') {
-      builderItems.push({ name, qty });
-      renderBuilderItems();
-      updateLiveQR();
-    }
-
-    function removeListItemRow(idx) {
-      builderItems.splice(idx, 1);
-      renderBuilderItems();
-      updateLiveQR();
-    }
-
-    function updateBuilderItem(idx, field, val) {
-      builderItems[idx][field] = val;
-      updateLiveQR();
-    }
-
-    function moveBuilderItem(idx, dir) {
-      const target = idx + dir;
-      if (target < 0 || target >= builderItems.length) return;
-      [builderItems[idx], builderItems[target]] = [builderItems[target], builderItems[idx]];
-      renderBuilderItems();
-      updateLiveQR();
-    }
-
-    function renderBuilderItems() {
-      const container = document.getElementById('list-builder-container');
-      const empty = document.getElementById('list-builder-empty');
-      const countBadge = document.getElementById('builder-item-count');
-
-      countBadge.textContent = `${builderItems.length} item${builderItems.length === 1 ? '' : 's'}`;
-
-      if (builderItems.length === 0) {
-        container.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
-
-      empty.classList.add('hidden');
-      container.innerHTML = builderItems.map((item, idx) => `
-        <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 p-2 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
-          <div class="flex flex-col">
-            <button type="button" onclick="moveBuilderItem(${idx}, -1)" class="text-slate-400 hover:text-brand-600 p-0.5" title="Move Up">
-              <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
-            </button>
-            <button type="button" onclick="moveBuilderItem(${idx}, 1)" class="text-slate-400 hover:text-brand-600 p-0.5" title="Move Down">
-              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-          <input type="text" value="${escapeAttr(item.name)}" placeholder="Item name / description"
-            oninput="updateBuilderItem(${idx}, 'name', this.value)"
-            class="flex-1 min-w-0 text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none focus:border-brand-500" />
-          <input type="text" value="${escapeAttr(item.qty)}" placeholder="Qty / Value"
-            oninput="updateBuilderItem(${idx}, 'qty', this.value)"
-            class="w-24 sm:w-28 text-sm px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 outline-none focus:border-brand-500" />
-          <button type="button" onclick="removeListItemRow(${idx})" class="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/50 transition" title="Remove">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
+    listEl.innerHTML = filtered.map(r => `
+      <div class="record-item">
+        <div>
+          <div><span class="id-pill">${escapeHtml(r.id)}</span> <strong>${escapeHtml(r.title)}</strong></div>
+          <div class="record-meta">${escapeHtml(r.category || 'General')} &bull; ${(r.items || []).length} items</div>
         </div>
-      `).join('');
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" onclick="loadIntoEditor('${escapeJs(r.id)}')">Open / Print QR</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteRecord('${escapeJs(r.id)}')">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
 
-      lucide.createIcons();
-    }
+  function downloadQR() {
+    const canvas = document.querySelector('#qrCanvasWrap canvas');
+    const img = document.querySelector('#qrCanvasWrap img');
+    const id = document.getElementById('recId').value.trim() || 'qr-code';
+    const dataUrl = canvas ? canvas.toDataURL('image/png') : (img ? img.src : null);
+    if (!dataUrl) return;
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `${id}.png`;
+    a.click();
+  }
 
-    // ==================== QR GENERATION ====================
-    function setQrMode(mode) {
-      qrMode = mode;
-      const idBtn = document.getElementById('mode-id-btn');
-      const fullBtn = document.getElementById('mode-full-btn');
-      const badge = document.getElementById('qr-mode-badge');
-      const help = document.getElementById('qr-mode-help');
+  function exportCSV() {
+    const header = ['ID', 'Title', 'Category', 'Items'];
+    const rows = records.map(r => [
+      r.id,
+      r.title,
+      r.category || 'General',
+      (r.items || []).join(', ')
+    ]);
+    const csv = [header, ...rows]
+      .map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    downloadFile(csv, 'qr-id-vault.csv', 'text/csv');
+  }
 
-      if (mode === 'id') {
-        idBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm';
-        fullBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400';
-        badge.textContent = 'ID Only';
-        help.textContent = 'Encodes only the ID string for fast lookup inside this app.';
-      } else {
-        fullBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition bg-white dark:bg-slate-900 text-brand-600 dark:text-brand-400 shadow-sm';
-        idBtn.className = 'py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400';
-        badge.textContent = 'Full List';
-        help.textContent = 'Encodes ID, title, and list items as readable text for any offline scanner.';
-      }
-      updateLiveQR();
-    }
+  function exportJSON() {
+    downloadFile(JSON.stringify(records, null, 2), 'qr-id-vault-backup.json', 'application/json');
+  }
 
-    function buildQRPayload(recordObj) {
-      if (recordObj.qrMode === 'full') {
-        const lines = [
-          `ID: ${recordObj.id}`,
-          `Title: ${recordObj.title || 'Untitled'}`,
-          `Category: ${recordObj.category}`
-        ];
-        const validItems = (recordObj.items || []).filter(i => i.name.trim());
-        if (validItems.length > 0) {
-          lines.push('--- LIST ---');
-          validItems.forEach((it, i) => {
-            lines.push(`${i + 1}. ${it.name}${it.qty ? ` (${it.qty})` : ''}`);
-          });
-        }
-        if (recordObj.notes) lines.push(`Notes: ${recordObj.notes}`);
-        return lines.join('\n');
-      }
-      return recordObj.id || 'ID-2026-0000';
-    }
-
-    function updateLiveQR() {
-      const id = document.getElementById('input-id').value.trim() || 'ID-2026-0000';
-      const title = document.getElementById('input-title').value.trim() || 'Untitled Record';
-      const category = document.getElementById('input-category').value;
-      const notes = document.getElementById('input-notes').value.trim();
-
-      document.getElementById('preview-id-text').textContent = id;
-      document.getElementById('preview-title-text').textContent = title;
-
-      const payload = buildQRPayload({ id, title, category, notes, qrMode, items: builderItems });
-      const warning = document.getElementById('qr-size-warning');
-      warning.classList.toggle('hidden', payload.length < 350);
-
-      const container = document.getElementById('qr-preview-box');
-      container.innerHTML = '';
+  function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
       try {
-        liveQrInstance = new QRCode(container, {
-          text: payload.slice(0, 900),
-          width: 200,
-          height: 200,
-          colorDark: '#0f172a',
-          colorLight: '#ffffff',
-          correctLevel: payload.length > 220 ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M
-        });
-      } catch (e) {
-        container.innerHTML = '<span class="text-xs text-red-500">Content too large for QR code.</span>';
-      }
-    }
-
-    function renderQRInto(elementId, text, size = 160) {
-      const el = document.getElementById(elementId);
-      if (!el) return;
-      el.innerHTML = '';
-      try {
-        new QRCode(el, {
-          text: String(text || 'ID').slice(0, 900),
-          width: size,
-          height: size,
-          colorDark: '#0f172a',
-          colorLight: '#ffffff',
-          correctLevel: text.length > 220 ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M
-        });
-      } catch (e) {
-        el.innerHTML = '<span class="text-xs text-red-500">QR Error</span>';
-      }
-    }
-
-    // ==================== SAVE / RESET / EDIT ====================
-    function saveRecord() {
-      const id = document.getElementById('input-id').value.trim();
-      const title = document.getElementById('input-title').value.trim();
-      const category = document.getElementById('input-category').value;
-      const notes = document.getElementById('input-notes').value.trim();
-
-      if (!id) {
-        showToast('Please enter or generate an ID number.', 'error');
-        return;
-      }
-      if (!title) {
-        showToast('Please give this QR record a title.', 'error');
-        return;
-      }
-
-      const cleanedItems = builderItems
-        .map(it => ({ name: it.name.trim(), qty: it.qty.trim() }))
-        .filter(it => it.name !== '');
-
-      const now = new Date().toISOString();
-
-      if (editingRecordId) {
-        const idx = records.findIndex(r => r.uid === editingRecordId);
-        if (idx !== -1) {
-          records[idx] = {
-            ...records[idx],
-            id,
-            title,
-            category,
-            notes,
-            qrMode,
-            items: cleanedItems,
-            updatedAt: now
-          };
-          showToast(`Updated ${id} in offline vault.`);
-        }
-      } else {
-        const duplicate = records.find(r => r.id.toLowerCase() === id.toLowerCase());
-        if (duplicate) {
-          showToast(`ID "${id}" already exists. Use a unique ID.`, 'error');
-          return;
-        }
-        records.unshift({
-          uid: 'rec-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
-          id,
-          title,
-          category,
-          notes,
-          qrMode,
-          items: cleanedItems,
-          createdAt: now,
-          updatedAt: now
-        });
-        showToast(`Saved ${id} to Vault & Offline Memory!`);
-      }
-
-      persistRecords();
-      resetForm(false);
-      switchTab('vault');
-    }
-
-    function resetForm(notify = false) {
-      editingRecordId = null;
-      document.getElementById('form-heading').textContent = 'Create New QR Code & ID';
-      document.getElementById('save-btn-text').textContent = 'Save to Vault & Offline Memory';
-      document.getElementById('cancel-edit-btn').classList.add('hidden');
-      document.getElementById('input-title').value = '';
-      document.getElementById('input-category').value = 'Inventory';
-      document.getElementById('input-notes').value = '';
-      builderItems = [{ name: '', qty: '' }];
-      generateNewId(false);
-      setQrMode('id');
-      renderBuilderItems();
-      updateLiveQR();
-      if (notify) showToast('Form cleared.', 'info');
-    }
-
-    function loadRecordForEdit(uid) {
-      const rec = records.find(r => r.uid === uid);
-      if (!rec) return;
-      closeDetailModal();
-
-      editingRecordId = rec.uid;
-      document.getElementById('form-heading').textContent = `Editing ${rec.id}`;
-      document.getElementById('save-btn-text').textContent = 'Save Changes';
-      document.getElementById('cancel-edit-btn').classList.remove('hidden');
-
-      document.getElementById('input-id').value = rec.id;
-      document.getElementById('input-title').value = rec.title;
-      document.getElementById('input-category').value = rec.category;
-      document.getElementById('input-notes').value = rec.notes || '';
-      builderItems = rec.items.length ? rec.items.map(i => ({ ...i })) : [{ name: '', qty: '' }];
-
-      setQrMode(rec.qrMode || 'id');
-      renderBuilderItems();
-      updateLiveQR();
-      switchTab('create');
-    }
-
-    function duplicateRecord(uid) {
-      const rec = records.find(r => r.uid === uid);
-      if (!rec) return;
-      const now = new Date().toISOString();
-      const newId = `${rec.id}-COPY-${Math.floor(10 + Math.random() * 89)}`;
-      records.unshift({
-        ...rec,
-        uid: 'rec-' + Date.now(),
-        id: newId,
-        title: `${rec.title} (Copy)`,
-        items: rec.items.map(i => ({ ...i })),
-        createdAt: now,
-        updatedAt: now
-      });
-      persistRecords();
-      closeDetailModal();
-      renderVault();
-      showToast(`Duplicated as ${newId}`);
-    }
-
-    function deleteRecord(uid) {
-      records = records.filter(r => r.uid !== uid);
-      persistRecords();
-      closeDetailModal();
-      renderVault();
-      showToast('Record deleted from offline storage.', 'info');
-    }
-
-    // ==================== VAULT RENDERING ====================
-    function renderVault() {
-      const grid = document.getElementById('vault-grid');
-      const empty = document.getElementById('vault-empty');
-      const query = (document.getElementById('vault-search').value || '').trim().toLowerCase();
-      const cat = document.getElementById('vault-category-filter').value;
-
-      const filtered = records.filter(r => {
-        if (cat !== 'ALL' && r.category !== cat) return false;
-        if (!query) return true;
-        const inItems = (r.items || []).some(it => it.name.toLowerCase().includes(query));
-        return r.id.toLowerCase().includes(query) ||
-               r.title.toLowerCase().includes(query) ||
-               (r.notes || '').toLowerCase().includes(query) ||
-               inItems;
-      });
-
-      if (filtered.length === 0) {
-        grid.innerHTML = '';
-        empty.classList.remove('hidden');
-        lucide.createIcons();
-        return;
-      }
-
-      empty.classList.add('hidden');
-      grid.innerHTML = filtered.map(r => `
-        <div onclick="openDetailModal('${r.uid}')" class="group cursor-pointer bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-brand-400 dark:hover:border-brand-500 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3">
-          <div>
-            <div class="flex items-start justify-between gap-2 mb-2">
-              <span class="font-mono text-xs font-bold text-brand-700 dark:text-brand-300 bg-brand-50 dark:bg-brand-950/60 px-2.5 py-1 rounded-lg">${escapeHtml(r.id)}</span>
-              <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">${escapeHtml(r.category)}</span>
-            </div>
-            <h3 class="font-semibold text-sm text-slate-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition line-clamp-1">${escapeHtml(r.title)}</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">${escapeHtml(r.notes || 'No notes added.')}</p>
-          </div>
-          <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500">
-            <span class="flex items-center gap-1 font-medium">
-              <i data-lucide="list" class="w-3.5 h-3.5 text-brand-500"></i>
-              ${(r.items || []).length} item${(r.items || []).length === 1 ? '' : 's'}
-            </span>
-            <span>${new Date(r.updatedAt).toLocaleDateString()}</span>
-          </div>
-        </div>
-      `).join('');
-
-      lucide.createIcons();
-    }
-
-    // ==================== DETAIL MODAL ====================
-    function openDetailModal(uid) {
-      const rec = records.find(r => r.uid === uid);
-      if (!rec) return;
-
-      document.getElementById('modal-category').textContent = rec.category;
-      document.getElementById('modal-title').textContent = rec.title;
-      document.getElementById('modal-id').textContent = rec.id;
-      document.getElementById('modal-id-copy').textContent = rec.id;
-      document.getElementById('modal-notes').textContent = rec.notes || 'No notes provided.';
-      document.getElementById('modal-timestamps').textContent =
-        `Created: ${new Date(rec.createdAt).toLocaleString()} · Updated: ${new Date(rec.updatedAt).toLocaleString()}`;
-
-      const itemsEl = document.getElementById('modal-items-list');
-      if (!rec.items || rec.items.length === 0) {
-        itemsEl.innerHTML = `<div class="p-4 text-xs text-slate-400 text-center">No items saved in this list.</div>`;
-      } else {
-        itemsEl.innerHTML = rec.items.map((it, i) => `
-          <div class="flex items-center justify-between px-4 py-2.5 text-sm bg-white dark:bg-slate-900">
-            <span class="text-slate-800 dark:text-slate-200"><span class="text-slate-400 font-mono text-xs mr-2">${i + 1}.</span>${escapeHtml(it.name)}</span>
-            ${it.qty ? `<span class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(it.qty)}</span>` : ''}
-          </div>
-        `).join('');
-      }
-
-      const payload = buildQRPayload(rec);
-      renderQRInto('modal-qr-box', payload, 150);
-
-      document.getElementById('modal-edit-btn').onclick = () => loadRecordForEdit(rec.uid);
-      document.getElementById('modal-duplicate-btn').onclick = () => duplicateRecord(rec.uid);
-      document.getElementById('modal-download-btn').onclick = () => downloadQRFromContainer('modal-qr-box', rec.id);
-      document.getElementById('modal-print-btn').onclick = () => printRecordLabel(rec);
-      document.getElementById('modal-delete-btn').onclick = () => deleteRecord(rec.uid);
-
-      document.getElementById('detail-modal').classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    function closeDetailModal() {
-      document.getElementById('detail-modal').classList.add('hidden');
-    }
-
-    // ==================== LOOKUP ====================
-    function renderLookupChips() {
-      const container = document.getElementById('lookup-quick-chips');
-      const slice = records.slice(0, 3);
-      container.innerHTML = slice.map(r => `
-        <button onclick="document.getElementById('lookup-input').value='${escapeAttr(r.id)}'; performLookup();"
-          class="font-mono text-[11px] px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 dark:hover:bg-brand-900/50 text-slate-700 dark:text-slate-300 transition">
-          ${escapeHtml(r.id)}
-        </button>
-      `).join('');
-    }
-
-    function performLookup() {
-      const query = (document.getElementById('lookup-input').value || '').trim().toLowerCase();
-      const resultBox = document.getElementById('lookup-result');
-
-      if (!query) {
-        showToast('Enter an ID number to look up.', 'error');
-        return;
-      }
-
-      const rec = records.find(r => r.id.toLowerCase() === query || r.id.toLowerCase().includes(query));
-      resultBox.classList.remove('hidden');
-
-      if (!rec) {
-        resultBox.innerHTML = `
-          <div class="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-2xl p-6 text-center">
-            <p class="font-semibold text-red-700 dark:text-red-300">No record found for "${escapeHtml(query)}"</p>
-            <p class="text-xs text-red-600/80 dark:text-red-400/80 mt-1">Check the ID number or make sure the backup containing it is imported.</p>
-          </div>
-        `;
-        return;
-      }
-
-      resultBox.innerHTML = `
-        <div class="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5 shadow-sm">
-          <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
-            <div>
-              <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950 px-2 py-0.5 rounded-full">
-                Verified Match
-              </span>
-              <h3 class="text-lg font-bold mt-1">${escapeHtml(rec.title)}</h3>
-              <p class="font-mono text-xs text-slate-500">${escapeHtml(rec.id)} · ${escapeHtml(rec.category)}</p>
-            </div>
-            <button onclick="openDetailModal('${rec.uid}')" class="px-3 py-1.5 rounded-lg bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-brand-300 text-xs font-semibold hover:bg-brand-100 transition">
-              Full View
-            </button>
-          </div>
-          <div class="mt-4">
-            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">List Behind QR (${(rec.items || []).length} items)</h4>
-            <ul class="space-y-1.5">
-              ${(rec.items || []).map((it, i) => `
-                <li class="flex items-center justify-between text-sm px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/60">
-                  <span><span class="text-slate-400 font-mono text-xs mr-2">${i + 1}.</span>${escapeHtml(it.name)}</span>
-                  <span class="text-xs font-medium text-slate-500">${escapeHtml(it.qty || '')}</span>
-                </li>
-              `).join('') || '<li class="text-xs text-slate-400">No items listed.</li>'}
-            </ul>
-          </div>
-        </div>
-      `;
-    }
-
-    // ==================== DOWNLOAD & PRINT ====================
-    function downloadQRFromContainer(containerId, filenamePrefix) {
-      const container = document.getElementById(containerId);
-      const img = container.querySelector('img');
-      const canvas = container.querySelector('canvas');
-      let dataUrl = '';
-
-      if (canvas) {
-        dataUrl = canvas.toDataURL('image/png');
-      } else if (img && img.src) {
-        dataUrl = img.src;
-      }
-
-      if (!dataUrl) {
-        showToast('QR code not ready yet.', 'error');
-        return;
-      }
-
-      const a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = `${filenamePrefix.replace(/[^a-zA-Z0-9_-]/g, '_')}_QR.png`;
-      a.click();
-      showToast('QR Code PNG downloaded!');
-    }
-
-    function downloadCurrentQR() {
-      const id = document.getElementById('input-id').value.trim() || 'QR_ID';
-      downloadQRFromContainer('qr-preview-box', id);
-    }
-
-    function printRecordLabel(rec) {
-      document.getElementById('print-category').textContent = rec.category;
-      document.getElementById('print-id').textContent = rec.id;
-      document.getElementById('print-title').textContent = rec.title;
-
-      const itemsDiv = document.getElementById('print-items');
-      const valid = (rec.items || []).filter(i => i.name.trim());
-      if (valid.length > 0) {
-        itemsDiv.innerHTML = valid.map((it, i) =>
-          `<div style="display:flex; justify-content:space-between; padding:2px 0;">
-            <span>${i + 1}. ${escapeHtml(it.name)}</span>
-            <strong>${escapeHtml(it.qty || '')}</strong>
-          </div>`
-        ).join('');
-      } else {
-        itemsDiv.innerHTML = '';
-      }
-
-      const payload = buildQRPayload(rec);
-      renderQRInto('print-qr-box', payload, 180);
-
-      setTimeout(() => {
-        window.print();
-      }, 200);
-    }
-
-    function printCurrentLabel() {
-      const rec = {
-        id: document.getElementById('input-id').value.trim() || 'ID-2026-0000',
-        title: document.getElementById('input-title').value.trim() || 'Untitled Record',
-        category: document.getElementById('input-category').value,
-        notes: document.getElementById('input-notes').value.trim(),
-        qrMode,
-        items: builderItems
-      };
-      printRecordLabel(rec);
-    }
-
-    // ==================== BACKUP EXPORT / IMPORT ====================
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `qr-id-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Offline JSON backup exported!');
-    }
-
-    function importJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (!Array.isArray(imported)) throw new Error('Invalid format');
-
-          let added = 0;
-          imported.forEach(item => {
-            if (item && item.id && item.title) {
-              const exists = records.some(r => r.id.toLowerCase() === item.id.toLowerCase());
-              if (!exists) {
-                records.unshift({
-                  ...item,
-                  uid: item.uid || 'rec-' + Date.now() + '-' + Math.floor(Math.random() * 1000)
-                });
-                added++;
-              }
-            }
-          });
-          persistRecords();
+        const parsed = JSON.parse(e.target.result);
+        if (Array.isArray(parsed)) {
+          records = parsed;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
           renderVault();
-          showToast(`Imported ${added} new record${added === 1 ? '' : 's'}!`);
-        } catch (err) {
-          showToast('Invalid JSON backup file.', 'error');
+          showToast('Backup imported');
         }
-        event.target.value = '';
-      };
-      reader.readAsText(file);
-    }
+      } catch {
+        showToast('Invalid JSON file');
+      }
+    };
+    reader.readAsText(file);
+  }
 
-    function exportCSV() {
-      const rows = [['ID', 'Title', 'Category', 'Notes', 'Item Name', 'Qty/Value', 'Updated At']];
-      records.forEach(r => {
-        if (!r.items || r.items.length === 0) {
-          rows.push([r.id, r.title, r.category, r.notes || '', '', '', r.updatedAt]);
-        } else {
-          r.items.forEach(it => {
-            rows.push([r.id, r.title, r.category, r.notes || '', it.name, it.qty || '', r.updatedAt]);
-          });
-        }
-      });
+  function downloadFile(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
-      const csv = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `qr-id-vault-${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('CSV spreadsheet exported!');
-    }
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function escapeJs(s) {
+    return String(s || '').replace(/'/g, "\\'");
+  }
 
-    // ==================== HELPERS ====================
-    function copyText(text) {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      temp.remove();
-      showToast(`Copied "${text}"`);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/'/g, '&#39;');
-    }
-
-    window.addEventListener('DOMContentLoaded', init);
-  </script>
+  // Initial load
+  document.getElementById('recId').value = records[0].id;
+  document.getElementById('recTitle').value = records[0].title;
+  document.getElementById('recCategory').value = records[0].category;
+  document.getElementById('recItems').value = records[0].items.join('\n');
+  renderQR();
+</script>
 </body>
 </html>
