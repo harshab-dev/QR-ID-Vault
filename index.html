@@ -4,7 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QR ID Vault</title>
+  <!-- QR Code Generator Library -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Live Camera QR Scanner Library -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
@@ -18,14 +20,27 @@
       --accent-hover: #2563eb;
       --danger: #ef4444;
       --success: #22c55e;
+      --warning: #fbbf24;
       --radius: 12px;
     }
 
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; }
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
 
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header & Navigation */
     header {
-      background: var(--surface);
+      background: rgba(30, 41, 59, 0.92);
+      backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       padding: 14px 20px;
       display: flex;
@@ -33,11 +48,37 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
     }
-    header h1 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
-    .badge-offline { font-size: 11px; background: rgba(34,197,94,0.15); color: var(--success); border: 1px solid rgba(34,197,94,0.3); padding: 3px 8px; border-radius: 999px; }
 
-    nav { display: flex; gap: 6px; flex-wrap: wrap; }
+    header h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-offline {
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--success);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
     nav button {
       background: transparent;
       color: var(--muted);
@@ -47,28 +88,92 @@
       cursor: pointer;
       font-size: 14px;
       font-weight: 500;
+      transition: all 0.15s ease;
     }
-    nav button.active { background: var(--accent); color: #fff; }
-    nav button:hover:not(.active) { background: rgba(255,255,255,0.06); color: var(--text); }
 
-    main { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
-    .tab { display: none; }
-    .tab.active { display: block; }
+    nav button.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+    }
 
-    .grid-2 { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px; }
-    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    nav button:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    .tab {
+      display: none;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .tab.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Grid & Cards */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 20px;
-      margin-bottom: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
     }
-    .card h2 { margin: 0 0 14px; font-size: 17px; }
 
-    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; margin-top: 12px; }
-    input[type="text"], input[type="url"], input[type="number"], textarea, select {
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 17px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Form Controls */
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+      margin-top: 14px;
+    }
+
+    label:first-of-type {
+      margin-top: 0;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="number"],
+    textarea,
+    select {
       width: 100%;
       padding: 10px 12px;
       background: var(--surface-2);
@@ -76,10 +181,25 @@
       border-radius: 8px;
       color: var(--text);
       font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
 
-    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
     .btn {
       background: var(--accent);
       color: #fff;
@@ -89,69 +209,377 @@
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
     }
+
     .btn:hover { background: var(--accent-hover); }
-    .btn-secondary { background: #334155; color: var(--text); }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+    }
     .btn-secondary:hover { background: #475569; }
-    .btn-danger { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
     .btn-danger:hover { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
 
-    .stepper { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-2); }
-    .stepper button { background: #334155; color: #fff; border: none; width: 38px; height: 38px; font-size: 18px; cursor: pointer; }
-    .stepper button:hover { background: #475569; }
-    .stepper input { width: 64px; text-align: center; border: none; border-radius: 0; padding: 8px 4px; -moz-appearance: textfield; }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
 
+    /* Items List Builder */
+    .items-builder-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 6px;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+
+    .item-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .item-index {
+      font-family: monospace;
+      font-size: 12px;
+      color: var(--muted);
+      width: 22px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .item-name-input {
+      flex: 1;
+      min-width: 120px;
+      padding: 8px 10px !important;
+      font-size: 14px !important;
+    }
+
+    /* Quantity Stepper */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--surface-2);
+      flex-shrink: 0;
+    }
+
+    .stepper button {
+      background: #334155;
+      color: #fff;
+      border: none;
+      width: 30px;
+      height: 34px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+
+    .stepper button:hover {
+      background: #475569;
+    }
+
+    .stepper input {
+      width: 46px !important;
+      text-align: center;
+      border: none !important;
+      border-radius: 0 !important;
+      padding: 6px 2px !important;
+      font-size: 13px !important;
+      font-weight: 600;
+      background: var(--surface-2) !important;
+      box-shadow: none !important;
+      -moz-appearance: textfield;
+    }
+
+    .stepper input::-webkit-outer-spin-button,
+    .stepper input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .btn-remove-item {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      width: 30px;
+      height: 34px;
+      border-radius: 8px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-remove-item:hover {
+      background: rgba(239, 68, 68, 0.16);
+      color: #f87171;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .quick-add-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      flex-wrap: wrap;
+    }
+
+    /* QR Preview Box */
     .qr-box {
       background: #fff;
-      padding: 18px;
-      border-radius: 12px;
+      padding: 20px;
+      border-radius: 14px;
       display: inline-flex;
       flex-direction: column;
       align-items: center;
       margin: 12px auto;
       color: #0f172a;
       text-align: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
     }
-    .qr-label-badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #2563eb; margin-bottom: 6px; }
-    .qr-label-id { font-family: monospace; font-weight: 700; font-size: 15px; margin-top: 10px; }
-    .qr-label-title { font-size: 13px; color: #334155; margin-top: 2px; max-width: 220px; }
-    .qr-label-meta { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+    .qr-label-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #1d4ed8;
+      background: #dbeafe;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .qr-label-id {
+      font-family: monospace;
+      font-weight: 700;
+      font-size: 16px;
+      margin-top: 12px;
+      letter-spacing: 0.3px;
+    }
+
+    .qr-label-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-top: 3px;
+      max-width: 230px;
+    }
+
+    .qr-label-meta {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
     .qr-url-preview {
       font-family: monospace;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
       word-break: break-all;
-      margin-top: 8px;
+      margin-top: 10px;
       width: 100%;
+      text-align: left;
     }
-    .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
-    .warn-text { font-size: 13px; color: #fbbf24; margin-top: 8px; }
 
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.45;
+    }
+
+    .warn-text {
+      font-size: 13px;
+      color: var(--warning);
+      margin-top: 8px;
+    }
+
+    /* Summary Table & KPIs */
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      font-family: monospace;
+    }
+
+    .stat-value.accent {
+      color: #60a5fa;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tfoot td {
+      background: rgba(59, 130, 246, 0.1);
+      font-weight: 700;
+      color: var(--text);
+      border-top: 1px solid var(--border);
+    }
+
+    .qty-cell {
+      text-align: right;
+      font-family: monospace;
+      font-weight: 600;
+    }
+
+    .qty-pill {
+      display: inline-block;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: monospace;
+      font-weight: 700;
+    }
+
+    /* Vault Record List */
     .record-item {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 14px;
+      padding: 14px 16px;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+      transition: border-color 0.15s ease;
     }
-    .record-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .id-pill { font-family: monospace; background: rgba(59,130,246,0.18); color: #93c5fd; padding: 2px 8px; border-radius: 6px; font-size: 12px; }
-    .tag-pill { background: rgba(148,163,184,0.16); color: #cbd5e1; padding: 2px 8px; border-radius: 6px; font-size: 11px; margin-left: 4px; }
 
-    #scannerReader { width: 100%; max-width: 440px; margin: 14px auto; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
-    .lookup-list { list-style: none; padding: 0; margin: 12px 0 0; }
-    .lookup-list li { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+    .record-item:hover {
+      border-color: var(--accent);
+    }
 
+    .record-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .id-pill {
+      font-family: monospace;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .tag-pill {
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    /* Camera Scanner */
+    #scannerReader {
+      width: 100%;
+      max-width: 440px;
+      margin: 14px auto;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #000;
+    }
+
+    /* Toast */
     .toast {
       position: fixed;
       bottom: 20px;
@@ -164,33 +592,58 @@
       display: none;
       z-index: 999;
       font-size: 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
     }
 
+    /* Responsive Mobile Adjustments */
+    @media (max-width: 560px) {
+      main { padding: 16px 12px 40px; }
+      .card { padding: 16px; }
+      .item-row { flex-wrap: wrap; }
+      .item-name-input { min-width: calc(100% - 38px); }
+    }
+
+    /* Clean Print Styling for QR Labels */
     @media print {
-      header, .no-print, #tab-vault, #tab-lookup, #tab-backup { display: none !important; }
+      header, .no-print, #tab-vault, #tab-lookup, #tab-backup, #liveSummaryCard {
+        display: none !important;
+      }
       body { background: #fff; color: #000; }
+      main { padding: 0; margin: 0; max-width: none; }
       .grid-2 { display: block; }
-      .card { border: none; background: #fff; padding: 0; }
-      #printArea { display: flex !important; justify-content: center; margin-top: 40px; }
+      .card { border: none; background: #fff; padding: 0; box-shadow: none; }
+      #printArea {
+        display: flex !important;
+        justify-content: center;
+        margin-top: 40px;
+      }
+      .qr-box {
+        box-shadow: none;
+        border: 2px solid #0f172a;
+      }
     }
   </style>
 </head>
 <body>
 
 <header class="no-print">
-  <h1>QR ID Vault <span class="badge-offline">Offline + Google Sheet Ready</span></h1>
+  <h1>
+    QR ID Vault
+    <span class="badge-offline">Offline + Google Sheet Ready</span>
+  </h1>
   <nav>
-    <button class="active" onclick="switchTab('create', this)">Create QR & ID</button>
-    <button onclick="switchTab('vault', this)">Saved Vault</button>
-    <button onclick="switchTab('lookup', this)">Lookup / Scan</button>
-    <button onclick="switchTab('backup', this)">Settings & Backup</button>
+    <button class="active" data-tab="create" onclick="switchTab('create', this)">Create QR & ID</button>
+    <button data-tab="vault" onclick="switchTab('vault', this)">Saved Vault</button>
+    <button data-tab="lookup" onclick="switchTab('lookup', this)">Lookup / Scan</button>
+    <button data-tab="backup" onclick="switchTab('backup', this)">Settings & Backup</button>
   </nav>
 </header>
 
 <main>
-  <!-- CREATE TAB -->
+  <!-- ==================== TAB 1: CREATE QR & ID ==================== -->
   <section id="tab-create" class="tab active">
     <div class="grid-2">
+      <!-- Left Form Column -->
       <div class="card no-print">
         <h2>Create / Edit QR Record</h2>
 
@@ -201,40 +654,44 @@
         </div>
 
         <label for="recLabel">Label (Printed on QR Card)</label>
-        <input type="text" id="recLabel" placeholder="e.g., FRAGILE — BOX A1" oninput="renderQR()" />
+        <input type="text" id="recLabel" placeholder="e.g., TECH BAG — A1" oninput="renderQR()" />
 
         <label for="recTitle">Title</label>
-        <input type="text" id="recTitle" placeholder="e.g., Travel Packing List" oninput="renderQR()" />
+        <input type="text" id="recTitle" placeholder="e.g., IT Equipment Kit" oninput="renderQR()" />
 
-        <div class="row" style="align-items:flex-end;">
-          <div style="flex:1; min-width:200px;">
-            <label for="recCategory">Category</label>
-            <div class="row" style="flex-wrap:nowrap;">
-              <select id="recCategory" onchange="renderQR()" style="flex:1;"></select>
-              <button class="btn btn-secondary btn-sm" type="button" onclick="toggleAddCategory()" style="white-space:nowrap; height:38px;">+ Add</button>
-            </div>
-          </div>
-
-          <div>
-            <label for="recUnits">Number of Units</label>
-            <div class="stepper">
-              <button type="button" onclick="changeUnits(-1)">−</button>
-              <input type="number" id="recUnits" value="1" min="1" oninput="renderQR()" />
-              <button type="button" onclick="changeUnits(1)">+</button>
-            </div>
-          </div>
+        <!-- Category with + Add Custom Category -->
+        <label for="recCategory">Category</label>
+        <div class="row" style="flex-wrap:nowrap;">
+          <select id="recCategory" onchange="renderQR()" style="flex:1;"></select>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="toggleAddCategory()" style="white-space:nowrap; height:40px;">+ Add</button>
         </div>
 
         <div id="newCategoryWrap" style="display:none; margin-top:10px;">
           <div class="row">
-            <input type="text" id="newCategoryInput" placeholder="Enter custom category name..." style="flex:1;" />
+            <input type="text" id="newCategoryInput" placeholder="Enter custom category name..." style="flex:1;"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); addCustomCategory();}" />
             <button class="btn btn-sm" type="button" onclick="addCustomCategory()">Save Category</button>
             <button class="btn btn-secondary btn-sm" type="button" onclick="toggleAddCategory(false)">Cancel</button>
           </div>
         </div>
 
-        <label for="recItems">Items List (one per line or comma-separated)</label>
-        <textarea id="recItems" placeholder="Laptop charger&#10;HDMI adapter&#10;Power bank" oninput="renderQR()"></textarea>
+        <!-- Per-Item Unit Quantities Builder -->
+        <label>Items List & Unit Quantities</label>
+        <div class="items-builder-wrap">
+          <div id="itemsBuilderContainer"></div>
+
+          <!-- Quick-add input with Enter-key support -->
+          <div class="quick-add-bar">
+            <input type="text" id="quickAddName" placeholder="Quick-add item name (press Enter)..." style="flex:1; min-width:150px;"
+              onkeydown="if(event.key==='Enter'){event.preventDefault(); quickAddItem();}" />
+            <div class="stepper" title="Quantity for new item">
+              <button type="button" onclick="changeQuickAddQty(-1)">−</button>
+              <input type="number" id="quickAddQty" value="1" min="1" />
+              <button type="button" onclick="changeQuickAddQty(1)">+</button>
+            </div>
+            <button class="btn btn-sm" type="button" onclick="quickAddItem()">+ Add Item</button>
+          </div>
+        </div>
 
         <label for="qrMode">QR Code Mode</label>
         <select id="qrMode" onchange="renderQR()">
@@ -245,21 +702,22 @@
 
         <div id="urlStatusMsg" class="hint"></div>
 
-        <div class="row" style="margin-top: 18px;">
+        <div class="row" style="margin-top: 20px;">
           <button class="btn" type="button" onclick="saveRecord()">Save to Offline Vault</button>
           <button class="btn btn-secondary" type="button" onclick="clearForm()">Clear</button>
         </div>
       </div>
 
+      <!-- Right QR Preview Column -->
       <div class="card" style="text-align:center;">
-        <h2 class="no-print">QR Preview & Label</h2>
+        <h2 class="no-print" style="justify-content:center;">QR Preview & Label</h2>
         <div id="printArea">
           <div class="qr-box">
             <div class="qr-label-badge" id="labelBadge" style="display:none;"></div>
             <div id="qrCanvasWrap"></div>
             <div class="qr-label-id" id="labelId">KIT-1042</div>
-            <div class="qr-label-title" id="labelTitle">Sample Record</div>
-            <div class="qr-label-meta" id="labelMeta"></div>
+            <div class="qr-label-title" id="labelTitle">IT Equipment Kit</div>
+            <div class="qr-label-meta" id="labelMeta">Equipment &bull; 4 items &bull; 5 total units</div>
           </div>
         </div>
         <div id="qrError" class="warn-text"></div>
@@ -271,20 +729,96 @@
         </div>
       </div>
     </div>
+
+    <!-- Bottom Full-Width Live Summary Card -->
+    <div class="card no-print" id="liveSummaryCard">
+      <h2>
+        <span>Items & Quantity Summary (Current Record)</span>
+        <span class="qty-pill" id="liveSummaryBadge">0 items &bull; 0 units</span>
+      </h2>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="stat-label">Total Unique Items</span>
+          <span class="stat-value" id="statUniqueItems">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Total Units (All Items)</span>
+          <span class="stat-value accent" id="statTotalUnits">0</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:48px;">#</th>
+              <th>Item Name</th>
+              <th class="qty-cell" style="width:120px;">Quantity</th>
+            </tr>
+          </thead>
+          <tbody id="liveSummaryBody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">Total (<span id="liveFootItems">0</span> unique items)</td>
+              <td class="qty-cell"><span id="liveFootUnits">0</span> units</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
   </section>
 
-  <!-- VAULT TAB -->
+  <!-- ==================== TAB 2: SAVED VAULT ==================== -->
   <section id="tab-vault" class="tab">
     <div class="card">
       <div class="row" style="justify-content:space-between;">
         <h2 style="margin:0;">Saved Vault</h2>
-        <input type="text" id="searchInput" placeholder="Search by ID, label, title, or item..." style="max-width:300px;" oninput="renderVault()" />
+        <input type="text" id="searchInput" placeholder="Search by ID, label, title, category, or item..." style="max-width:340px;" oninput="renderVault()" />
       </div>
       <div id="vaultList" style="margin-top: 16px;"></div>
     </div>
+
+    <!-- Aggregated Vault Summary Card -->
+    <div class="card" id="vaultSummaryCard">
+      <h2>
+        <span>Overall Vault Summary (All Saved Records)</span>
+        <span class="qty-pill" id="vaultSummaryBadge">0 records</span>
+      </h2>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <span class="stat-label">Total Records</span>
+          <span class="stat-value" id="vaultStatRecords">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Total Item Entries</span>
+          <span class="stat-value" id="vaultStatItems">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Total Units Across Vault</span>
+          <span class="stat-value accent" id="vaultStatUnits">0</span>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:48px;">#</th>
+              <th>Aggregated Item Name</th>
+              <th class="qty-cell" style="width:140px;">Total Quantity</th>
+            </tr>
+          </thead>
+          <tbody id="vaultSummaryBody"></tbody>
+          <tfoot>
+            <tr>
+              <td colspan="2">Grand Total (<span id="vaultFootUnique">0</span> distinct item names)</td>
+              <td class="qty-cell"><span id="vaultFootUnits">0</span> units</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
   </section>
 
-  <!-- LOOKUP / SCAN TAB -->
+  <!-- ==================== TAB 3: LOOKUP / SCAN ==================== -->
   <section id="tab-lookup" class="tab">
     <div class="card">
       <h2>Scan QR Code with Camera</h2>
@@ -302,14 +836,15 @@
     <div class="card">
       <h2>Manual ID Lookup</h2>
       <div class="row">
-        <input type="text" id="manualLookupInput" placeholder="Enter ID (e.g., KIT-1042)" style="flex:1;" />
+        <input type="text" id="manualLookupInput" placeholder="Enter ID (e.g., KIT-1042)" style="flex:1;"
+          onkeydown="if(event.key==='Enter'){lookupById(this.value);}" />
         <button class="btn btn-secondary" type="button" onclick="lookupById(document.getElementById('manualLookupInput').value)">Lookup</button>
       </div>
       <div id="lookupResult" style="margin-top: 16px;"></div>
     </div>
   </section>
 
-  <!-- SETTINGS & BACKUP TAB -->
+  <!-- ==================== TAB 4: SETTINGS & BACKUP ==================== -->
   <section id="tab-backup" class="tab">
     <div class="card">
       <h2>Google Apps Script Connection</h2>
@@ -327,7 +862,7 @@
     <div class="card">
       <h2>Offline Backup & Google Sheet Export</h2>
       <p class="hint" style="margin-top:0;">
-        Export your vault as <strong>CSV</strong> to paste/import into your Google Sheet, or export/import <strong>JSON</strong> to back up offline.
+        Export your vault as <strong>CSV</strong> formatted for Google Sheets (<code>ID, Title, Category, Items with quantities, Label, Total Units</code>), or export/import <strong>JSON</strong> to back up offline.
       </p>
       <div class="row">
         <button class="btn" type="button" onclick="exportCSV()">Export CSV (for Google Sheet)</button>
@@ -344,40 +879,94 @@
 <div id="toast" class="toast"></div>
 
 <script>
-  const STORAGE_KEY = 'qr_id_vault_records_v3';
+  const STORAGE_KEY = 'qr_id_vault_records_v4';
   const CAT_KEY = 'qr_id_vault_categories_v1';
   const URL_KEY = 'qr_id_vault_apps_script_url';
 
-  let records = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('qr_id_vault_records_v2') || '[]');
-  let categories = JSON.parse(localStorage.getItem(CAT_KEY) || '["General","Equipment","Travel","Inventory","Documents"]');
-  let appsScriptUrl = localStorage.getItem(URL_KEY) || '';
-  let html5QrScanner = null;
+  const DEFAULT_CATEGORIES = ['General', 'Equipment', 'Travel', 'Inventory', 'Documents'];
+
+  const SAMPLE_RECORD = {
+    id: 'KIT-1042',
+    label: 'TECH BAG — A1',
+    title: 'IT Equipment Kit',
+    category: 'Equipment',
+    items: [
+      { name: 'MacBook Charger', qty: 1 },
+      { name: 'USB-C Hub', qty: 1 },
+      { name: 'HDMI Cable', qty: 2 },
+      { name: 'Wireless Mouse', qty: 1 }
+    ]
+  };
+
+  // Backwards-compatible item normalizer (handles older string-only items)
+  function normalizeItems(items) {
+    if (!Array.isArray(items)) return [];
+    return items.map(it => {
+      if (typeof it === 'string') {
+        return { name: it.trim(), qty: 1 };
+      }
+      if (it && typeof it === 'object') {
+        const qty = Math.max(1, parseInt(it.qty, 10) || 1);
+        return { name: String(it.name || '').trim(), qty };
+      }
+      return null;
+    }).filter(it => it && it.name.length > 0);
+  }
+
+  function normalizeRecord(rec) {
+    return {
+      id: String(rec.id || '').trim(),
+      label: String(rec.label || '').trim(),
+      title: String(rec.title || 'Untitled Record').trim(),
+      category: String(rec.category || 'General').trim(),
+      items: normalizeItems(rec.items)
+    };
+  }
+
+  function getTotalUnits(items) {
+    return normalizeItems(items).reduce((sum, it) => sum + it.qty, 0);
+  }
+
+  // Load state with backwards compatibility for older localStorage keys
+  let rawSaved = localStorage.getItem(STORAGE_KEY)
+    || localStorage.getItem('qr_id_vault_records_v3')
+    || localStorage.getItem('qr_id_vault_records_v2');
+
+  let records = [];
+  if (rawSaved) {
+    try {
+      const parsed = JSON.parse(rawSaved);
+      if (Array.isArray(parsed)) records = parsed.map(normalizeRecord).filter(r => r.id);
+    } catch {
+      records = [];
+    }
+  }
 
   if (records.length === 0) {
-    records = [
-      {
-        id: 'KIT-1042',
-        label: 'TECH BAG — A1',
-        title: 'IT Equipment Kit',
-        category: 'Equipment',
-        units: 1,
-        items: ['MacBook Charger', 'USB-C Hub', 'HDMI Cable', 'Wireless Mouse']
-      }
-    ];
+    records = [SAMPLE_RECORD];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
   }
 
-  document.getElementById('appsScriptUrl').value = appsScriptUrl;
-  renderCategoryOptions();
-  updateUrlStatus();
+  let categories = [...DEFAULT_CATEGORIES];
+  try {
+    const savedCats = JSON.parse(localStorage.getItem(CAT_KEY) || '[]');
+    if (Array.isArray(savedCats) && savedCats.length > 0) categories = savedCats;
+  } catch {}
 
+  let appsScriptUrl = localStorage.getItem(URL_KEY) || '';
+  let html5QrScanner = null;
+  let currentItems = [];
+
+  // Toast helper
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;
     t.style.display = 'block';
-    setTimeout(() => (t.style.display = 'none'), 2200);
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => (t.style.display = 'none'), 2400);
   }
 
+  // Tab switcher
   function switchTab(name, btn) {
     if (name !== 'lookup') stopCameraScan();
     document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
@@ -385,9 +974,13 @@
     document.getElementById('tab-' + name).classList.add('active');
     if (btn) btn.classList.add('active');
     if (name === 'vault') renderVault();
-    if (name === 'create') renderQR();
+    if (name === 'create') {
+      renderQR();
+      renderLiveSummary();
+    }
   }
 
+  // Categories
   function renderCategoryOptions(selectedValue) {
     const sel = document.getElementById('recCategory');
     const current = selectedValue || sel.value || categories[0] || 'General';
@@ -416,16 +1009,127 @@
     input.value = '';
     toggleAddCategory(false);
     renderQR();
-    showToast('Category "' + newCat + '" added');
+    showToast(`Category "${newCat}" added`);
   }
 
-  function changeUnits(delta) {
-    const el = document.getElementById('recUnits');
-    const next = Math.max(1, (parseInt(el.value, 10) || 1) + delta);
-    el.value = next;
+  // Items List Builder
+  function renderItemsBuilder() {
+    const container = document.getElementById('itemsBuilderContainer');
+    if (currentItems.length === 0) {
+      container.innerHTML = `<div class="hint" style="text-align:center; padding:8px 0;">No items yet. Use the quick-add bar below to add items.</div>`;
+      return;
+    }
+
+    container.innerHTML = currentItems.map((item, idx) => `
+      <div class="item-row">
+        <span class="item-index">${idx + 1}.</span>
+        <input
+          type="text"
+          class="item-name-input"
+          value="${escapeAttr(item.name)}"
+          placeholder="Item name"
+          oninput="updateItemName(${idx}, this.value)"
+        />
+        <div class="stepper">
+          <button type="button" onclick="changeItemQty(${idx}, -1)" aria-label="Decrease quantity">−</button>
+          <input
+            type="number"
+            min="1"
+            value="${item.qty}"
+            oninput="setItemQty(${idx}, this.value)"
+          />
+          <button type="button" onclick="changeItemQty(${idx}, 1)" aria-label="Increase quantity">+</button>
+        </div>
+        <button type="button" class="btn-remove-item" onclick="removeItemRow(${idx})" title="Remove item">&times;</button>
+      </div>
+    `).join('');
+  }
+
+  function updateItemName(idx, val) {
+    currentItems[idx].name = val;
+    renderLiveSummary();
     renderQR();
   }
 
+  function changeItemQty(idx, delta) {
+    const next = Math.max(1, (parseInt(currentItems[idx].qty, 10) || 1) + delta);
+    currentItems[idx].qty = next;
+    renderItemsBuilder();
+    renderLiveSummary();
+    renderQR();
+  }
+
+  function setItemQty(idx, val) {
+    const parsed = parseInt(val, 10);
+    currentItems[idx].qty = isNaN(parsed) || parsed < 1 ? 1 : parsed;
+    renderLiveSummary();
+    renderQR();
+  }
+
+  function removeItemRow(idx) {
+    currentItems.splice(idx, 1);
+    renderItemsBuilder();
+    renderLiveSummary();
+    renderQR();
+  }
+
+  function changeQuickAddQty(delta) {
+    const el = document.getElementById('quickAddQty');
+    const next = Math.max(1, (parseInt(el.value, 10) || 1) + delta);
+    el.value = next;
+  }
+
+  function quickAddItem() {
+    const nameEl = document.getElementById('quickAddName');
+    const qtyEl = document.getElementById('quickAddQty');
+    const name = nameEl.value.trim();
+    const qty = Math.max(1, parseInt(qtyEl.value, 10) || 1);
+
+    if (!name) {
+      currentItems.push({ name: '', qty });
+    } else {
+      currentItems.push({ name, qty });
+    }
+
+    nameEl.value = '';
+    qtyEl.value = 1;
+    renderItemsBuilder();
+    renderLiveSummary();
+    renderQR();
+    nameEl.focus();
+  }
+
+  // Live Summary (Create Tab Bottom Card)
+  function renderLiveSummary() {
+    const valid = currentItems
+      .map(it => ({ name: String(it.name || '').trim(), qty: Math.max(1, parseInt(it.qty, 10) || 1) }))
+      .filter(it => it.name.length > 0);
+
+    const uniqueCount = valid.length;
+    const totalUnits = valid.reduce((sum, it) => sum + it.qty, 0);
+
+    document.getElementById('statUniqueItems').textContent = uniqueCount;
+    document.getElementById('statTotalUnits').textContent = totalUnits;
+    document.getElementById('liveFootItems').textContent = uniqueCount;
+    document.getElementById('liveFootUnits').textContent = totalUnits;
+    document.getElementById('liveSummaryBadge').textContent = `${uniqueCount} item${uniqueCount === 1 ? '' : 's'} • ${totalUnits} unit${totalUnits === 1 ? '' : 's'}`;
+
+    const body = document.getElementById('liveSummaryBody');
+    if (valid.length === 0) {
+      body.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:16px;">No items added yet.</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = valid.map((it, i) => `
+      <tr>
+        <td style="font-family:monospace;color:var(--muted);">${i + 1}</td>
+        <td>${escapeHtml(it.name)}</td>
+        <td class="qty-cell"><span class="qty-pill">${it.qty}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  // Settings / Apps Script URL
   function saveSettings() {
     const val = document.getElementById('appsScriptUrl').value.trim().replace(/\/+$/, '');
     appsScriptUrl = val;
@@ -461,38 +1165,36 @@
     return `${appsScriptUrl}${sep}id=${encodeURIComponent(cleanId)}`;
   }
 
-  function parseItems(raw) {
-    return String(raw || '')
-      .split(/\r?\n|,/)
-      .map(s => s.trim())
-      .filter(Boolean);
-  }
-
+  // Render QR Preview
   function renderQR() {
     const id = document.getElementById('recId').value.trim() || 'KIT-1042';
     const labelText = document.getElementById('recLabel').value.trim();
     const title = document.getElementById('recTitle').value.trim() || 'Untitled Record';
     const category = document.getElementById('recCategory').value || 'General';
-    const units = Math.max(1, parseInt(document.getElementById('recUnits').value, 10) || 1);
-    const itemsRaw = document.getElementById('recItems').value.trim();
     const mode = document.getElementById('qrMode').value;
+
+    const validItems = currentItems
+      .map(it => ({ name: String(it.name || '').trim(), qty: Math.max(1, parseInt(it.qty, 10) || 1) }))
+      .filter(it => it.name.length > 0);
+    const totalUnits = validItems.reduce((sum, it) => sum + it.qty, 0);
 
     const badgeEl = document.getElementById('labelBadge');
     if (labelText) {
       badgeEl.textContent = labelText;
-      badgeEl.style.display = 'block';
+      badgeEl.style.display = 'inline-block';
     } else {
       badgeEl.style.display = 'none';
     }
     document.getElementById('labelId').textContent = id;
     document.getElementById('labelTitle').textContent = title;
-    document.getElementById('labelMeta').textContent = `${category} • ${units} unit${units === 1 ? '' : 's'}`;
+    document.getElementById('labelMeta').textContent = `${category} • ${validItems.length} item${validItems.length === 1 ? '' : 's'} • ${totalUnits} unit${totalUnits === 1 ? '' : 's'}`;
 
     let payload = '';
     if (mode === 'url') {
       payload = getQrPayload(id);
     } else if (mode === 'full') {
-      payload = `${id} - ${title} (${units} unit${units === 1 ? '' : 's'})\n${parseItems(itemsRaw).join(', ')}`;
+      const listText = validItems.map(it => `${it.name} (x${it.qty})`).join(', ');
+      payload = `${id} - ${title}\n${listText}\nTotal Units: ${totalUnits}`;
     } else {
       payload = id;
     }
@@ -507,46 +1209,51 @@
     try {
       new QRCode(wrap, {
         text: payload,
-        width: 210,
-        height: 210,
+        width: 205,
+        height: 205,
         colorDark: '#0f172a',
         colorLight: '#ffffff',
         correctLevel: QRCode.CorrectLevel.M
       });
-    } catch (e) {
+    } catch {
       errEl.textContent = 'Content too large for QR code. Switch mode to "ID Only — Google Apps Script Link".';
     }
   }
 
+  // Save / Clear / Edit / Delete
   function saveRecord() {
     const id = document.getElementById('recId').value.trim();
     if (!id) {
       showToast('Please enter an ID first');
       return;
     }
-    const category = document.getElementById('recCategory').value || 'General';
+    const cleanItems = currentItems
+      .map(it => ({ name: String(it.name || '').trim(), qty: Math.max(1, parseInt(it.qty, 10) || 1) }))
+      .filter(it => it.name.length > 0);
+
     const record = {
       id,
       label: document.getElementById('recLabel').value.trim(),
       title: document.getElementById('recTitle').value.trim() || 'Untitled Record',
-      category,
-      units: Math.max(1, parseInt(document.getElementById('recUnits').value, 10) || 1),
-      items: parseItems(document.getElementById('recItems').value)
+      category: document.getElementById('recCategory').value || 'General',
+      items: cleanItems
     };
+
     const idx = records.findIndex(r => r.id === id);
     if (idx >= 0) records[idx] = record;
     else records.unshift(record);
 
     localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-    showToast('Saved ' + id + ' offline');
+    showToast(`Saved ${id} (${getTotalUnits(cleanItems)} units)`);
   }
 
   function clearForm() {
     document.getElementById('recId').value = '';
     document.getElementById('recLabel').value = '';
     document.getElementById('recTitle').value = '';
-    document.getElementById('recUnits').value = 1;
-    document.getElementById('recItems').value = '';
+    currentItems = [];
+    renderItemsBuilder();
+    renderLiveSummary();
     renderQR();
   }
 
@@ -561,9 +1268,10 @@
     document.getElementById('recLabel').value = rec.label || '';
     document.getElementById('recTitle').value = rec.title || '';
     renderCategoryOptions(rec.category || 'General');
-    document.getElementById('recUnits').value = rec.units || 1;
-    document.getElementById('recItems').value = (rec.items || []).join('\n');
-    switchTab('create', document.querySelectorAll('nav button')[0]);
+    currentItems = normalizeItems(rec.items).map(it => ({ ...it }));
+    renderItemsBuilder();
+    renderLiveSummary();
+    switchTab('create', document.querySelector('nav button[data-tab="create"]'));
   }
 
   function deleteRecord(id) {
@@ -573,45 +1281,100 @@
     showToast('Deleted ' + id);
   }
 
+  // Vault List + Aggregated Bottom Summary
   function renderVault() {
     const q = (document.getElementById('searchInput').value || '').toLowerCase();
     const listEl = document.getElementById('vaultList');
-    const filtered = records.filter(r =>
-      r.id.toLowerCase().includes(q) ||
-      (r.label || '').toLowerCase().includes(q) ||
-      r.title.toLowerCase().includes(q) ||
-      (r.category || '').toLowerCase().includes(q) ||
-      (r.items || []).join(' ').toLowerCase().includes(q)
-    );
+    const filtered = records.filter(r => {
+      const itemsText = normalizeItems(r.items).map(i => i.name).join(' ').toLowerCase();
+      return r.id.toLowerCase().includes(q) ||
+        (r.label || '').toLowerCase().includes(q) ||
+        r.title.toLowerCase().includes(q) ||
+        (r.category || '').toLowerCase().includes(q) ||
+        itemsText.includes(q);
+    });
 
     if (filtered.length === 0) {
       listEl.innerHTML = '<p class="hint">No matching records found.</p>';
+    } else {
+      listEl.innerHTML = filtered.map(r => {
+        const items = normalizeItems(r.items);
+        const totalUnits = getTotalUnits(items);
+        return `
+          <div class="record-item">
+            <div>
+              <div>
+                <span class="id-pill">${escapeHtml(r.id)}</span>
+                <strong>${escapeHtml(r.title)}</strong>
+                ${r.label ? `<span class="tag-pill">${escapeHtml(r.label)}</span>` : ''}
+              </div>
+              <div class="record-meta">
+                ${escapeHtml(r.category || 'General')} &bull;
+                ${items.length} unique item${items.length === 1 ? '' : 's'} &bull;
+                <strong>${totalUnits} total unit${totalUnits === 1 ? '' : 's'}</strong>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn btn-secondary btn-sm" onclick="loadIntoEditor('${escapeJs(r.id)}')">Open / Print QR</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteRecord('${escapeJs(r.id)}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    renderVaultSummary();
+  }
+
+  function renderVaultSummary() {
+    const totalRecords = records.length;
+    let totalItemEntries = 0;
+    let grandTotalUnits = 0;
+    const aggMap = new Map();
+
+    records.forEach(r => {
+      const items = normalizeItems(r.items);
+      totalItemEntries += items.length;
+      items.forEach(it => {
+        grandTotalUnits += it.qty;
+        const key = it.name.toLowerCase();
+        if (aggMap.has(key)) {
+          aggMap.get(key).qty += it.qty;
+        } else {
+          aggMap.set(key, { name: it.name, qty: it.qty });
+        }
+      });
+    });
+
+    const aggList = Array.from(aggMap.values()).sort((a, b) => b.qty - a.qty || a.name.localeCompare(b.name));
+
+    document.getElementById('vaultSummaryBadge').textContent = `${totalRecords} record${totalRecords === 1 ? '' : 's'}`;
+    document.getElementById('vaultStatRecords').textContent = totalRecords;
+    document.getElementById('vaultStatItems').textContent = totalItemEntries;
+    document.getElementById('vaultStatUnits').textContent = grandTotalUnits;
+    document.getElementById('vaultFootUnique').textContent = aggList.length;
+    document.getElementById('vaultFootUnits').textContent = grandTotalUnits;
+
+    const body = document.getElementById('vaultSummaryBody');
+    if (aggList.length === 0) {
+      body.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:16px;">No items in vault yet.</td></tr>`;
       return;
     }
 
-    listEl.innerHTML = filtered.map(r => `
-      <div class="record-item">
-        <div>
-          <div>
-            <span class="id-pill">${escapeHtml(r.id)}</span>
-            <strong>${escapeHtml(r.title)}</strong>
-            ${r.label ? `<span class="tag-pill">${escapeHtml(r.label)}</span>` : ''}
-          </div>
-          <div class="record-meta">${escapeHtml(r.category || 'General')} &bull; ${r.units || 1} unit${(r.units || 1) === 1 ? '' : 's'} &bull; ${(r.items || []).length} items</div>
-        </div>
-        <div class="row">
-          <button class="btn btn-secondary btn-sm" onclick="loadIntoEditor('${escapeJs(r.id)}')">Open / Print QR</button>
-          <button class="btn btn-danger btn-sm" onclick="deleteRecord('${escapeJs(r.id)}')">Delete</button>
-        </div>
-      </div>
+    body.innerHTML = aggList.map((it, i) => `
+      <tr>
+        <td style="font-family:monospace;color:var(--muted);">${i + 1}</td>
+        <td>${escapeHtml(it.name)}</td>
+        <td class="qty-cell"><span class="qty-pill">${it.qty}</span></td>
+      </tr>
     `).join('');
   }
 
-  // CAMERA SCAN & LOOKUP
+  // Camera Scanner & Manual Lookup
   function startCameraScan() {
     const statusEl = document.getElementById('scanStatus');
     if (typeof Html5Qrcode === 'undefined') {
-      statusEl.textContent = 'Camera scanner library did not load. Check your internet connection once to cache it.';
+      statusEl.textContent = 'Camera scanner library did not load. Check your internet connection.';
       return;
     }
     if (html5QrScanner) return;
@@ -672,23 +1435,54 @@
       out.innerHTML = `<p class="warn-text">No offline record found for <strong>${escapeHtml(query)}</strong>.</p>`;
       return;
     }
+
+    const items = normalizeItems(rec.items);
+    const totalUnits = getTotalUnits(items);
+
     out.innerHTML = `
-      <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:16px;">
-        <div class="row" style="justify-content:space-between;">
+      <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
           <div>
             <span class="id-pill">${escapeHtml(rec.id)}</span>
             ${rec.label ? `<span class="tag-pill">${escapeHtml(rec.label)}</span>` : ''}
           </div>
-          <span class="record-meta">${escapeHtml(rec.category || 'General')} &bull; ${rec.units || 1} unit${(rec.units || 1) === 1 ? '' : 's'}</span>
+          <span class="record-meta" style="margin:0;">${escapeHtml(rec.category || 'General')}</span>
         </div>
-        <h3 style="margin:10px 0 4px;">${escapeHtml(rec.title)}</h3>
-        <ul class="lookup-list">
-          ${(rec.items || []).map(item => `<li>${escapeHtml(item)}</li>`).join('') || '<li>No items listed.</li>'}
-        </ul>
+        <h3 style="margin:6px 0 14px; font-size:18px;">${escapeHtml(rec.title)}</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:44px;">#</th>
+                <th>Item Name</th>
+                <th class="qty-cell" style="width:110px;">Quantity</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.length > 0
+                ? items.map((it, i) => `
+                    <tr>
+                      <td style="font-family:monospace;color:var(--muted);">${i + 1}</td>
+                      <td>${escapeHtml(it.name)}</td>
+                      <td class="qty-cell"><span class="qty-pill">${it.qty}</span></td>
+                    </tr>
+                  `).join('')
+                : `<tr><td colspan="3" style="text-align:center;color:var(--muted);">No items listed.</td></tr>`
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2">Total (${items.length} unique item${items.length === 1 ? '' : 's'})</td>
+                <td class="qty-cell">${totalUnits} unit${totalUnits === 1 ? '' : 's'}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
     `;
   }
 
+  // Export & Import
   function downloadQR() {
     const canvas = document.querySelector('#qrCanvasWrap canvas');
     const img = document.querySelector('#qrCanvasWrap img');
@@ -702,15 +1496,19 @@
   }
 
   function exportCSV() {
-    const header = ['ID', 'Title', 'Category', 'Items', 'Label', 'Units'];
-    const rows = records.map(r => [
-      r.id,
-      r.title,
-      r.category || 'General',
-      (r.items || []).join(', '),
-      r.label || '',
-      r.units || 1
-    ]);
+    const header = ['ID', 'Title', 'Category', 'Items (with qty)', 'Label', 'Total Units'];
+    const rows = records.map(r => {
+      const items = normalizeItems(r.items);
+      const formattedItems = items.map(it => `${it.name} (x${it.qty})`).join(', ');
+      return [
+        r.id,
+        r.title,
+        r.category || 'General',
+        formattedItems,
+        r.label || '',
+        getTotalUnits(items)
+      ];
+    });
     const csv = [header, ...rows]
       .map(row => row.map(val => `"${String(val).replace(/"/g, '""')}"`).join(','))
       .join('\n');
@@ -729,16 +1527,17 @@
       try {
         const parsed = JSON.parse(e.target.result);
         if (Array.isArray(parsed)) {
-          records = parsed;
+          records = parsed.map(normalizeRecord).filter(r => r.id);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
           renderVault();
-          showToast('Backup imported');
+          showToast('Backup imported successfully');
         }
       } catch {
         showToast('Invalid JSON file');
       }
     };
     reader.readAsText(file);
+    event.target.value = '';
   }
 
   function downloadFile(content, filename, type) {
@@ -754,17 +1553,23 @@
   function escapeHtml(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   }
+  function escapeAttr(s) {
+    return escapeHtml(s);
+  }
   function escapeJs(s) {
-    return String(s || '').replace(/'/g, "\\'");
+    return String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   }
 
-  // Initial load
+  // Initial Load
+  document.getElementById('appsScriptUrl').value = appsScriptUrl;
+  updateUrlStatus();
   document.getElementById('recId').value = records[0].id;
   document.getElementById('recLabel').value = records[0].label || '';
   document.getElementById('recTitle').value = records[0].title;
   renderCategoryOptions(records[0].category || 'General');
-  document.getElementById('recUnits').value = records[0].units || 1;
-  document.getElementById('recItems').value = records[0].items.join('\n');
+  currentItems = normalizeItems(records[0].items).map(it => ({ ...it }));
+  renderItemsBuilder();
+  renderLiveSummary();
   renderQR();
 </script>
 </body>
